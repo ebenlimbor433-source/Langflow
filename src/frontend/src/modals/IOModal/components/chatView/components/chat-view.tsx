@@ -8,6 +8,8 @@ import CustomChatInput from "@/customization/components/custom-chat-input";
 import useCustomUseFileHandler from "@/customization/hooks/use-custom-use-file-handler";
 import { track } from "@/customization/utils/analytics";
 import { useGetFlowId } from "@/modals/IOModal/hooks/useGetFlowId";
+import { ResponseCompleteStatus } from "@/shared/components/response-complete-status";
+import { useResponseCompleteCue } from "@/shared/hooks/use-response-complete-cue";
 import useFlowsManagerStore from "@/stores/flowsManagerStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useUtilityStore } from "@/stores/utilityStore";
@@ -117,6 +119,8 @@ export default function ChatView({
     setChatHistory(finalChatHistory);
   }, [messages, visibleSession]);
 
+  const completedCount = useResponseCompleteCue(isBuilding, chatHistory);
+
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -179,7 +183,14 @@ export default function ChatView({
       initial="instant"
     >
       <StickToBottom.Content className="flex flex-col min-h-full ">
-        <div className="flex flex-col flex-grow place-self-center w-5/6 max-w-[768px]">
+        <div
+          className="flex flex-col flex-grow place-self-center w-5/6 max-w-[768px]"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-busy={isBuilding}
+          aria-label={t("chat.messagesRegionLabel")}
+        >
           {chatHistory &&
             (isBuilding || chatHistory?.length > 0 ? (
               chatHistory?.map((chat, index) => (
@@ -229,6 +240,7 @@ export default function ChatView({
             flowRunningSkeletonMemo}
         </div>
       </StickToBottom.Content>
+      <ResponseCompleteStatus completedCount={completedCount} />
       <SafariScrollFix />
 
       <div className="m-auto w-full max-w-[768px] md:w-5/6">
