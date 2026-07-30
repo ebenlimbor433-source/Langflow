@@ -37,7 +37,7 @@ class XquikComponent(Component):
         GET_USER: "/x/users/{id}",
         SEARCH_USERS: "/x/users/search",
         USER_TWEETS: "/x/users/{id}/tweets",
-        TRENDS: "/trends",
+        TRENDS: "/x/trends",
     }
 
     inputs = [
@@ -301,6 +301,12 @@ class XquikComponent(Component):
 
     def _payload_to_text(self, payload: dict[str, Any]) -> str:
         """Render response records as deterministic JSON lines."""
+        if (
+            isinstance(payload.get("text"), str)
+            and "url" in payload
+            and set(payload).issubset({"text", "operation", "url"})
+        ):
+            return payload["text"]
         records = self._records_from_payload(payload)
         if not records:
             return "No Xquik records returned."

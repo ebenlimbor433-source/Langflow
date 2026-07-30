@@ -631,14 +631,15 @@ class FileComponent(BaseFileComponent):
     def _load_standard_structured_data(self, file_path: str) -> Data:
         """Parse XLSX content before external temporary files are removed."""
         if self._uses_platform_storage_path():
-            rows = self.load_files_structured_helper(file_path)
+            dataframe = pd.DataFrame(self.load_files_structured_helper(file_path) or [])
         else:
-            rows = pd.read_excel(file_path).to_dict("records")
+            dataframe = pd.read_excel(file_path)
+        rows = dataframe.astype(object).where(dataframe.notna(), None).to_dict("records")
         return Data(
             data={
                 self.SERVER_FILE_PATH_FIELDNAME: file_path,
                 "mimetype": self.XLSX_MIME_TYPE,
-                "text": json.dumps(rows or [], default=str),
+                "text": json.dumps(rows, default=str, allow_nan=False),
             }
         )
 
@@ -889,7 +890,6 @@ class FileComponent(BaseFileComponent):
             ".tiff",
             ".txt",
             ".xls",
-            ".xlsx",
             ".xhtml",
             ".xml",
             ".webp",
@@ -1298,9 +1298,9 @@ class FileComponent(BaseFileComponent):
                     raise ValueError(msg)
 
         def process_file_standard(file_path: str, *, silent_errors: bool = False) -> Data | None:
-            if Path(file_path).suffix[1:].lower() in self.STANDARD_STRUCTURED_EXTENSIONS:
-                return self._load_standard_structured_data(file_path)
             try:
+                if Path(file_path).suffix[1:].lower() in self.STANDARD_STRUCTURED_EXTENSIONS:
+                    return self._load_standard_structured_data(file_path)
                 return parse_text_file_to_data(file_path, silent_errors=silent_errors)
             except FileNotFoundError as e:
                 self.log(f"File not found: {file_path}. Error: {e}")

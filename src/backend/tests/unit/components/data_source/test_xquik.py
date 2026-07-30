@@ -146,7 +146,7 @@ class TestXquikComponent(ComponentTestBaseWithoutClient):
             (
                 XquikComponent.TRENDS,
                 {"woeid": 1, "limit": 99},
-                "https://xquik.com/api/v1/trends",
+                "https://xquik.com/api/v1/x/trends",
                 {"woeid": 1, "count": 50},
             ),
         ],
@@ -269,6 +269,19 @@ class TestXquikComponent(ComponentTestBaseWithoutClient):
 
         assert result.text == "plain response"
         assert result.data["operation"] == XquikComponent.SEARCH_TWEETS
+
+    def test_payload_to_text_preserves_json_records_with_text(self, component_class):
+        component = component_class()
+
+        result = component._payload_to_text(
+            {
+                "id": "1",
+                "operation": XquikComponent.GET_TWEET,
+                "text": "A structured X post",
+            }
+        )
+
+        assert result == '{"id": "1", "operation": "Get Tweet", "text": "A structured X post"}'
 
     def test_missing_api_key_raises(self, component_class, default_kwargs):
         component = component_class(**{**default_kwargs, "api_key": ""})
