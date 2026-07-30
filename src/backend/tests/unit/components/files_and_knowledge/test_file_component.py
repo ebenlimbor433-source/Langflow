@@ -1,6 +1,9 @@
+import asyncio
 import json
 import subprocess
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -645,6 +648,38 @@ class TestFileComponentToolMode(FileComponentTestBase):
         assert component.file_path_str == previous_file_path
 
     @pytest.mark.asyncio
+    async def test_concurrent_tool_calls_isolate_file_paths(self, component_class, tmp_path):
+        """Keep concurrent tool paths isolated on independent component copies."""
+        component = component_class()
+        component._attributes["path"] = []
+        tools = await component._get_tools()
+        tool = tools[0]
+        first_path = str(tmp_path / "first.txt")
+        second_path = str(tmp_path / "second.txt")
+        entered_loader = threading.Barrier(2, timeout=5)
+        captured_path = threading.Barrier(2, timeout=5)
+
+        def load_files_message(invocation):
+            entered_loader.wait()
+            result = Data(text=invocation.file_path_str)
+            captured_path.wait()
+            return result
+
+        def invoke_tool(file_path: str) -> str:
+            return asyncio.run(tool.coroutine(file_path_str=file_path))
+
+        with (
+            patch.object(component_class, "load_files_message", load_files_message),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            first = executor.submit(invoke_tool, first_path)
+            second = executor.submit(invoke_tool, second_path)
+            results = {first.result(timeout=10), second.result(timeout=10)}
+
+        assert results == {first_path, second_path}
+        assert component.file_path_str == ""
+
+    @pytest.mark.asyncio
     async def test_advanced_tool_execution_restores_markdown_mode(self, component_class):
         """Restore the configured output mode after an advanced tool call."""
         component = component_class()
@@ -672,8 +707,7 @@ class TestFileComponentToolMode(FileComponentTestBase):
         settings_service.settings.restrict_local_file_access = True
         settings_service.settings.config_dir = config_dir
         settings_service.settings.database_url = ""
-        component = component_class()
-        component._user_id = "user-1"
+        component = component_class(_user_id="user-1")
         previous_file_path = component.file_path_str
 
         tools = await component._get_tools()

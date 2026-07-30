@@ -338,19 +338,22 @@ class FileComponent(BaseFileComponent):
 
         async def read_files_tool(file_path_str: str | None = None) -> str:
             """Read a supplied path or the files uploaded through the UI."""
-            previous_file_path = getattr(self, "file_path_str", None)
-            previous_markdown = getattr(self, "markdown", False)
-            self.file_path_str = file_path_str
+            invocation = deepcopy(self)
+            invocation.advanced_mode = getattr(self, "advanced_mode", False)
+            vertex = self.get_vertex()
+            if vertex is not None:
+                invocation.set_vertex(vertex)
+            invocation.file_path_str = file_path_str
             try:
-                if getattr(self, "advanced_mode", False):
+                if getattr(invocation, "advanced_mode", False):
                     # In advanced mode, use the markdown output path so that the
                     # tool shares the same Docling processing as the advanced
                     # outputs rather than triggering a second subprocess via
                     # load_files_message.
-                    self.markdown = True
-                    result = self.load_files_markdown()
+                    invocation.markdown = True
+                    result = invocation.load_files_markdown()
                 else:
-                    result = self.load_files_message()
+                    result = invocation.load_files_message()
                 if hasattr(result, "get_text"):
                     return result.get_text()
                 if hasattr(result, "text"):
@@ -358,9 +361,6 @@ class FileComponent(BaseFileComponent):
                 return str(result)
             except (FileNotFoundError, ValueError, OSError, RuntimeError) as e:
                 return f"Error reading files: {e}"
-            finally:
-                self.file_path_str = previous_file_path
-                self.markdown = previous_markdown
 
         description = self.get_tool_description()
 
