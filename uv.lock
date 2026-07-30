@@ -44,6 +44,7 @@ members = [
     "lfx-exa",
     "lfx-firecrawl",
     "lfx-google",
+    "lfx-greenpt",
     "lfx-ibm",
     "lfx-nextplaid",
     "lfx-ollama",
@@ -7816,6 +7817,7 @@ dependencies = [
     { name = "lfx-exa" },
     { name = "lfx-firecrawl" },
     { name = "lfx-google" },
+    { name = "lfx-greenpt" },
     { name = "lfx-ibm" },
     { name = "lfx-nextplaid" },
     { name = "lfx-ollama" },
@@ -7932,6 +7934,7 @@ requires-dist = [
     { name = "lfx-exa", editable = "src/bundles/exa" },
     { name = "lfx-firecrawl", editable = "src/bundles/firecrawl" },
     { name = "lfx-google", editable = "src/bundles/google" },
+    { name = "lfx-greenpt", editable = "src/bundles/greenpt" },
     { name = "lfx-ibm", editable = "src/bundles/ibm" },
     { name = "lfx-nextplaid", editable = "src/bundles/nextplaid" },
     { name = "lfx-ollama", editable = "src/bundles/ollama" },
@@ -10149,6 +10152,23 @@ requires-dist = [
     { name = "langchain-google-genai", specifier = "~=4.1.2" },
     { name = "lfx", editable = "src/lfx" },
     { name = "requests", specifier = ">=2.32.0" },
+]
+
+[[package]]
+name = "lfx-greenpt"
+version = "0.1.0"
+source = { editable = "src/bundles/greenpt" }
+dependencies = [
+    { name = "httpx" },
+    { name = "langchain-openai" },
+    { name = "lfx" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.24,<1" },
+    { name = "langchain-openai", specifier = ">=1.1.6" },
+    { name = "lfx", editable = "src/lfx" },
 ]
 
 [[package]]
