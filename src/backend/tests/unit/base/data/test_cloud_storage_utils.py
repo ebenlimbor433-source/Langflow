@@ -57,6 +57,19 @@ def test_s3_region_falls_back_to_environment(monkeypatch):
     )
 
 
+def test_s3_region_prefers_aws_default_region(monkeypatch):
+    component = SimpleNamespace(
+        aws_access_key_id="input-access",
+        aws_secret_access_key=_credential("input"),
+        bucket_name="external-bucket",
+        aws_region="",
+    )
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "default-region")
+    monkeypatch.setenv("AWS_REGION", "fallback-region")
+
+    assert resolve_aws_s3_config(component).region_name == "default-region"
+
+
 @pytest.mark.parametrize(
     ("component", "expected_message"),
     [
